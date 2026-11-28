@@ -1,0 +1,136 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Check and test
+        run: |
+          make check
+          make test
+
+  build-arch:
+    needs: test
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+    steps:
+      - name: Install build dependencies
+        run: pacman -Syu --noconfirm --needed go git
+
+      - uses: actions/checkout@v4
+
+      - name: Build Arch package
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF_NAME}" == v* ]]; then
+            PKGVER="${GITHUB_REF_NAME#v}"
+          else
+            PKGVER="0.0.0"
+          fi
+          PKGVER="${PKGVER//-/_}"
+
+          useradd -m builder
+          BUILD_DIR="/home/builder/pkg"
+          mkdir -p "$BUILD_DIR"
+
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git archive --format=tar.gz --prefix="alphactl-${PKGVER}/" HEAD > "$BUILD_DIR/alphactl-${PKGVER}.tar.gz"
+          cp packaging/arch/PKGBUILD packaging/arch/alphactl.install "$BUILD_DIR/"
+
+          sed -i "s/^pkgver=.*/pkgver=${PKGVER}/" "$BUILD_DIR/PKGBUILD"
+          TARBALL_SHA="$(sha256sum "$BUILD_DIR/alphactl-${PKGVER}.tar.gz" | awk '{print $1}')"
+          sed -i "s/^sha256sums=.*/sha256sums=('${TARBALL_SHA}')/" "$BUILD_DIR/PKGBUILD"
+
+          chown -R builder:builder "$BUILD_DIR"
+          su - builder -c "cd '$BUILD_DIR' && makepkg --noconfirm"
+
+          mkdir -p dist
+          cp "$BUILD_DIR/alphactl-${PKGVER}-"*.pkg.tar.zst dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arch-pkg
+          path: dist/*.pkg.tar.zst
+
+  build-packages:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Build binaries, tarball, deb, and rpm
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF_NAME}" == v* ]]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+          else
+            VERSION="0.0.0"
+          fi
+
+          mkdir -p bin dist
+          CGO_ENABLED=0 go build -trimpath -buildmode=pie -ldflags="-s -w" -o bin/alphactl ./cmd/alphactl
+          CGO_ENABLED=0 go build -trimpath -buildmode=pie -ldflags="-s -w" -o bin/alphactld ./cmd/alphactld
+
+          STAGE="dist/alphactl-${VERSION}-linux-amd64"
+          mkdir -p "$STAGE/bin" "$STAGE/packaging" "$STAGE/integrations/omarchy"
+          cp bin/alphactl bin/alphactld "$STAGE/bin/"
+          cp -r packaging/systemd packaging/sysusers.d "$STAGE/packaging/"
+          cp integrations/omarchy/bindings.lua "$STAGE/integrations/omarchy/"
+          cp Makefile LICENSE README.md INSTALL.md "$STAGE/"
+          tar -C dist -czf "dist/alphactl-${VERSION}-linux-amd64.tar.gz" "alphactl-${VERSION}-linux-amd64"
+          rm -rf "$STAGE"
+
+          go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.41.1
+          NFPM="$(go env GOPATH)/bin/nfpm"
+          VERSION="$VERSION" "$NFPM" package -f packaging/nfpm.yaml -p deb -t dist/
+          VERSION="$VERSION" "$NFPM" package -f packaging/nfpm.yaml -p rpm -t dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-packages
+          path: |
+            dist/*.tar.gz
+            dist/*.deb
+            dist/*.rpm
+
+  release:
+    needs: [build-arch, build-packages]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Generate checksums and publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          cd dist
+          sha256sum * > SHA256SUMS
+          gh release create "${GITHUB_REF_NAME}" \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "${GITHUB_REF_NAME}" \
+            --generate-notes \
+            -- *

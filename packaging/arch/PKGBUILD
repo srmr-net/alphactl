@@ -1,0 +1,38 @@
+# Maintainer: Scot McSweeney-Roberts <262623263+srmr-net@users.noreply.github.com>
+pkgname=alphactl
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Alienware Alpha R1 (ASM100) front LED and HDMI input control daemon and CLI"
+arch=('x86_64')
+url="https://github.com/srmr-net/alphactl"
+license=('MIT')
+depends=('systemd')
+makedepends=('go')
+options=('!debug')
+install=alphactl.install
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+# Run `updpkgsums` after tagging a release before publishing to the AUR.
+sha256sums=('SKIP')
+
+build() {
+  cd "$pkgname-$pkgver"
+  export CGO_ENABLED=0
+  export GOFLAGS="-buildmode=pie -trimpath -mod=readonly -modcacherw -buildvcs=false"
+  mkdir -p bin
+  go build -ldflags="-s -w" -o bin/alphactl ./cmd/alphactl
+  go build -ldflags="-s -w" -o bin/alphactld ./cmd/alphactld
+}
+
+check() {
+  cd "$pkgname-$pkgver"
+  go test ./...
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  make install DESTDIR="$pkgdir" PREFIX=/usr
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  install -Dm644 INSTALL.md "$pkgdir/usr/share/doc/$pkgname/INSTALL.md"
+  install -Dm644 integrations/omarchy/bindings.lua "$pkgdir/usr/share/doc/$pkgname/bindings.lua"
+}

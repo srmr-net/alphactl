@@ -8,7 +8,7 @@ alphactl targets Linux on the Alienware Alpha R1 (ASM100), using Go 1.23+ withou
 - `cmd/alphactld/`: daemon startup, socket activation, and shutdown.
 - `internal/hardware/`: sysfs access, validation, colour conversion, and serialized hardware operations.
 - `internal/ipc/`: versioned HTTP handlers and Unix socket client.
-- `packaging/`: systemd service/socket units and sysusers group definition.
+- `packaging/`: systemd service/socket units, sysusers group definition, Arch `PKGBUILD`, and `nfpm` packaging config.
 - `integrations/omarchy/`: Lua keybinding examples for Hyprland/Omarchy (the bar widget plugin lives in `omarchy-alphactl`).
 - `docs/ipc.md`: API contract; `bin/`: ignored build outputs.
 

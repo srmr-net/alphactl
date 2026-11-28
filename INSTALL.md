@@ -2,16 +2,52 @@
 
 ## Prerequisites
 
-Run commands from the repository root. Requires Linux with systemd, an Alienware
-Alpha R1 (ASM100) exposing the `alienware-wmi` sysfs interface, Go 1.23+, and make.
-Race tests also require a C compiler. The optional widget requires Omarchy's
-Quickshell-based shell with `qs.Ui`.
+Requires Linux with systemd and an Alienware Alpha R1 (ASM100) exposing the
+`alienware-wmi` sysfs interface. Building from source additionally requires
+Go 1.23+, make, and a C compiler for race tests. The optional widget requires
+Omarchy's Quickshell-based shell with `qs.Ui`.
 
-## Install the daemon and CLI
+## Install from GitHub Releases (recommended)
 
-Run these in a terminal. Build as your normal user; sudo may not include Go in
-its PATH. Installation and adding group membership need root; subsequent CLI
-and widget commands do not. Rebuild before installing updated sources.
+Download the package for your distribution from the
+[GitHub Releases](https://github.com/srmr-net/alphactl/releases) page (replace
+`<version>` with the release number, e.g. `0.1.0`):
+
+**Arch Linux / Omarchy:**
+
+```sh
+sudo pacman -U "https://github.com/srmr-net/alphactl/releases/download/v<version>/alphactl-<version>-1-x86_64.pkg.tar.zst"
+```
+
+**Debian / Ubuntu:**
+
+```sh
+curl -LO "https://github.com/srmr-net/alphactl/releases/download/v<version>/alphactl_<version>-1_amd64.deb"
+sudo apt install "./alphactl_<version>-1_amd64.deb"
+```
+
+**Fedora / RHEL:**
+
+```sh
+sudo dnf install "https://github.com/srmr-net/alphactl/releases/download/v<version>/alphactl-<version>-1.x86_64.rpm"
+```
+
+Then grant your user socket access and enable the socket:
+
+```sh
+sudo usermod -aG alphactl "$USER"
+sudo systemctl enable --now alphactld.socket
+```
+
+Log out completely and back in to apply the `alphactl` group to your desktop
+session, then verify access with `alphactl status`.
+
+## Build and install from source
+
+Run these from the repository root. Build as your normal user; sudo may not
+include Go in its PATH. Installation and adding group membership need root;
+subsequent CLI and widget commands do not. Rebuild before installing updated
+sources.
 
 ```sh
 make build
