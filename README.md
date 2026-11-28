@@ -29,7 +29,6 @@ Requires Go 1.23+; race tests also require a C compiler.
 make build
 make test
 make check
-omarchy plugin validate integrations/omarchy/alphactl.control
 ```
 
 If a restricted workspace exposes an unusable `.git` directory, prefix Make
@@ -66,29 +65,10 @@ Brightness 0 turns LEDs off; increase it to restore visibility.
 
 ## Omarchy integration
 
-See [Omarchy setup](INSTALL.md#omarchy-plugin) to install or update the widget.
-
-Click **α** for brightness and zone colour controls. The brightness slider at the
-top applies changes automatically; a divider separates it from the colour controls.
-Zone 00 and Zone 01 swatches show the kernel-cached colours above the colour controls
-(empty swatches indicate unavailable readback). The status line shows brightness only; use the CLI or keybindings to switch HDMI.
-Below the zone swatches, **Use same colour for both zones** switches between a
-single shared selector and independent Zone 00/Zone 01 selectors. Each selector
-keeps its selection while switching modes. The dropdown offers theme accent,
-foreground, background, urgent, and muted colours, common colours, and **Custom RGB**.
-A row of common-colour swatches provides quick selection. Presets apply automatically;
-theme selections follow theme changes. **Custom RGB** enables manual entry and
-**Apply colour**. Brightness remains independently controlled. Click **Save setup** to remember
-brightness, shared/independent mode, and all three selectors (including custom RGB).
-The plugin restores and applies this snapshot when the Omarchy shell loads it,
-including after login or a plugin reload. Unsaved changes are temporary. Theme
-choices resolve against the current theme on startup. Settings are stored in
-`~/.config/alphactl-plugin.ini`; delete that file to stop restoring a saved setup.
-The daemon and socket must be available and the shell must have group access for
-startup commands to succeed. Saving does not configure system-wide boot defaults.
-Status refreshes when opened and every three seconds while open.
-Failures appear in the panel. The shell must inherit the `alphactl` group.
-The widget uses the CLI from `PATH` and the default socket.
+The Omarchy shell bar widget lives in its own repository at
+[omarchy-alphactl](https://github.com/srmr-net/omarchy-alphactl) so it can be
+installed directly with `omarchy plugin add`. See [Omarchy setup](INSTALL.md#omarchy-plugin)
+for installation and HDMI keybinding examples (`integrations/omarchy/bindings.lua`).
 
 ## Development and limitations
 

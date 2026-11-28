@@ -38,23 +38,21 @@ See [CLI usage](README.md#cli-usage) for LED and HDMI commands.
 
 ## Omarchy plugin
 
-This plugin targets the installed Quickshell-based Omarchy shell with `qs.Ui`.
-Copy the directory, then enable it:
+The Omarchy shell widget is maintained in [omarchy-alphactl](https://github.com/srmr-net/omarchy-alphactl)
+and targets Omarchy's Quickshell-based shell with `qs.Ui`. Install and enable it
+after setting up `alphactl` and logging back in for `alphactl` group membership:
 
 ```sh
-mkdir -p ~/.config/omarchy/plugins
-cp -r integrations/omarchy/alphactl.control ~/.config/omarchy/plugins/
-omarchy plugin enable alphactl.control
+omarchy plugin add https://github.com/srmr-net/omarchy-alphactl.git --enable
 ```
 
-After updating the repository, copy the plugin again and rescan:
+To update later:
 
 ```sh
-cp -r integrations/omarchy/alphactl.control ~/.config/omarchy/plugins/
-omarchy-shell shell rescanPlugins
+omarchy plugin update alphactl.control
 ```
 
-If the update is not visible, run `omarchy restart shell`.
+If an update is not visible immediately, run `omarchy restart shell`.
 
 ## HDMI keybindings
 

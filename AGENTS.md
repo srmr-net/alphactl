@@ -9,7 +9,7 @@ alphactl targets Linux on the Alienware Alpha R1 (ASM100), using Go 1.23+ withou
 - `internal/hardware/`: sysfs access, validation, colour conversion, and serialized hardware operations.
 - `internal/ipc/`: versioned HTTP handlers and Unix socket client.
 - `packaging/`: systemd service/socket units and sysusers group definition.
-- `integrations/omarchy/`: QML widget, JSON manifest/translations, and Lua keybinding examples.
+- `integrations/omarchy/`: Lua keybinding examples for Hyprland/Omarchy (the bar widget plugin lives in `omarchy-alphactl`).
 - `docs/ipc.md`: API contract; `bin/`: ignored build outputs.
 
 ## Build, Test, and Development Commands
@@ -19,14 +19,13 @@ alphactl targets Linux on the Alienware Alpha R1 (ASM100), using Go 1.23+ withou
 - `make check`: run `go vet` and check formatting; its `go fmt` invocation also reformats files.
 - `gofmt -w cmd internal`: format Go sources.
 - `./bin/alphactld --check`: read hardware status without starting a socket or changing settings.
-- `omarchy plugin validate integrations/omarchy/alphactl.control`: validate the plugin manifest.
 - `make install DESTDIR=/tmp/alphactl-stage`: stage installation files for review.
 
 Use `GOFLAGS=-buildvcs=false` if inaccessible Git metadata prevents builds. See `INSTALL.md` for installation and `README.md` for standalone daemon commands.
 
 ## Coding Style & Naming Conventions
 
-Use idiomatic Go, gofmt indentation, lowercase package names, and explicit error handling. Keep hardware access in `internal/hardware` and synchronize operations there. Preserve sysfs identifiers (`zone00`, `zone01`) and version API routes under `/v1/`. Follow existing two-space QML/JSON indentation. Pass CLI arguments as arrays in QML, render dynamic text as plain text, and place UI strings in `i18n/en.json`.
+Use idiomatic Go, gofmt indentation, lowercase package names, and explicit error handling. Keep hardware access in `internal/hardware` and synchronize operations there. Preserve sysfs identifiers (`zone00`, `zone01`) and version API routes under `/v1/`.
 
 ## Testing Guidelines
 
