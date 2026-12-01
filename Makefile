@@ -1,12 +1,14 @@
 GO ?= go
 PREFIX ?= /usr
 DESTDIR ?=
+VERSION ?= dev
+LDFLAGS := -X alphactl/internal/version.Version=$(VERSION)
 
 .PHONY: build test check install clean
 build:
 	mkdir -p bin
-	$(GO) build -trimpath -o bin/alphactl ./cmd/alphactl
-	$(GO) build -trimpath -o bin/alphactld ./cmd/alphactld
+	$(GO) build -trimpath -ldflags "$(LDFLAGS)" -o bin/alphactl ./cmd/alphactl
+	$(GO) build -trimpath -ldflags "$(LDFLAGS)" -o bin/alphactld ./cmd/alphactld
 
 test:
 	$(GO) test -race ./...

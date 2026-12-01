@@ -12,19 +12,37 @@ import (
 
 	"alphactl/internal/hardware"
 	"alphactl/internal/ipc"
+	"alphactl/internal/version"
 )
 
-func run() error {
-	socket := flag.String("socket", ipc.DefaultSocket, "daemon Unix socket")
-	asJSON := flag.Bool("json", false, "output JSON")
-	flag.Usage = func() {
-		fmt.Fprintln(flag.CommandLine.Output(), "Usage: alphactl [--socket PATH] [--json] status | led <all|zone00|zone01> <RRGGBB> | brightness <0-15> | hdmi <gpu|input|toggle>")
-		flag.PrintDefaults()
+func runArgs(args []string, stdout, stderr io.Writer) error {
+	fs := flag.NewFlagSet("alphactl", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	socket := fs.String("socket", ipc.DefaultSocket, "daemon Unix socket")
+	asJSON := fs.Bool("json", false, "output JSON")
+	showVersion := fs.Bool("version", false, "print version and exit")
+	fs.Usage = func() {
+		fmt.Fprintln(fs.Output(), "Usage: alphactl [--socket PATH] [--json] [--version] version | status | led <all|zone00|zone01> <RRGGBB> | brightness <0-15> | hdmi <gpu|input|toggle>")
+		fs.PrintDefaults()
 	}
-	flag.Parse()
-	a := flag.Args()
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	a := fs.Args()
+	if *showVersion || (len(a) == 1 && a[0] == "version") {
+		if *showVersion && len(a) != 0 {
+			fs.Usage()
+			return fmt.Errorf("invalid command or arguments")
+		}
+		info := version.Current()
+		if *asJSON {
+			return json.NewEncoder(stdout).Encode(info)
+		}
+		_, err := fmt.Fprintf(stdout, "alphactl %s (api %d)\n", info.Version, info.API)
+		return err
+	}
 	if len(a) == 0 {
-		flag.Usage()
+		fs.Usage()
 		return fmt.Errorf("command required")
 	}
 	method, path := http.MethodPost, ""
@@ -52,7 +70,7 @@ func run() error {
 		}
 		path, c.Source = "hdmi", a[1]
 	default:
-		flag.Usage()
+		fs.Usage()
 		return fmt.Errorf("invalid command or arguments")
 	}
 	b, err := json.Marshal(c)
@@ -79,7 +97,7 @@ func run() error {
 		return fmt.Errorf("daemon: %s", bytes.TrimSpace(data))
 	}
 	if *asJSON {
-		_, err = os.Stdout.Write(data)
+		_, err = stdout.Write(data)
 		return err
 	}
 	if path == "status" {
@@ -87,15 +105,15 @@ func run() error {
 		if err := json.Unmarshal(data, &s); err != nil {
 			return err
 		}
-		fmt.Printf("HDMI: %s (cable: %s)\nBrightness: %d/%d\nzone00: %s\nzone01: %s\n", s.Source, s.Cable, s.Brightness, s.MaxBrightness, s.Zones["zone00"], s.Zones["zone01"])
-	} else {
-		fmt.Println("OK")
+		_, err = fmt.Fprintf(stdout, "HDMI: %s (cable: %s)\nBrightness: %d/%d\nzone00: %s\nzone01: %s\n", s.Source, s.Cable, s.Brightness, s.MaxBrightness, s.Zones["zone00"], s.Zones["zone01"])
+		return err
 	}
-	return nil
+	_, err = fmt.Fprintln(stdout, "OK")
+	return err
 }
 
 func main() {
-	if err := run(); err != nil {
+	if err := runArgs(os.Args[1:], os.Stdout, os.Stderr); err != nil {
 		fmt.Fprintln(os.Stderr, "alphactl:", err)
 		os.Exit(1)
 	}

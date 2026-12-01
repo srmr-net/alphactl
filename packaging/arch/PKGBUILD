@@ -1,6 +1,6 @@
 # Maintainer: Scot McSweeney-Roberts <262623263+srmr-net@users.noreply.github.com>
 pkgname=alphactl
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
 pkgdesc="Alienware Alpha R1 (ASM100) front LED and HDMI input control daemon and CLI"
 arch=('x86_64')
@@ -19,8 +19,8 @@ build() {
   export CGO_ENABLED=0
   export GOFLAGS="-buildmode=pie -trimpath -mod=readonly -modcacherw -buildvcs=false"
   mkdir -p bin
-  go build -ldflags="-s -w" -o bin/alphactl ./cmd/alphactl
-  go build -ldflags="-s -w" -o bin/alphactld ./cmd/alphactld
+  go build -ldflags="-s -w -X alphactl/internal/version.Version=$pkgver" -o bin/alphactl ./cmd/alphactl
+  go build -ldflags="-s -w -X alphactl/internal/version.Version=$pkgver" -o bin/alphactld ./cmd/alphactld
 }
 
 check() {

@@ -45,6 +45,8 @@ Omarchy setup, HDMI keybindings, and troubleshooting.
 ## CLI usage
 
 ```sh
+alphactl version
+alphactl --json version
 alphactl status
 alphactl --json status
 alphactl led all FF8000

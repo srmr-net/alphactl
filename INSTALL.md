@@ -16,20 +16,30 @@ Download the package for your distribution from the
 **Arch Linux / Omarchy:**
 
 ```sh
-sudo pacman -U "https://github.com/srmr-net/alphactl/releases/download/v<version>/alphactl-<version>-1-x86_64.pkg.tar.zst"
+curl -LO "https://github.com/srmr-net/alphactl/releases/download/v<version>/alphactl-<version>-1-x86_64.pkg.tar.zst"
+curl -LO "https://github.com/srmr-net/alphactl/releases/download/v<version>/SHA256SUMS"
+sha256sum -c SHA256SUMS --ignore-missing
+# Optional cryptographic build provenance check (requires GitHub CLI):
+gh attestation verify "alphactl-<version>-1-x86_64.pkg.tar.zst" --repo srmr-net/alphactl
+sudo pacman -U "./alphactl-<version>-1-x86_64.pkg.tar.zst"
 ```
 
 **Debian / Ubuntu:**
 
 ```sh
 curl -LO "https://github.com/srmr-net/alphactl/releases/download/v<version>/alphactl_<version>-1_amd64.deb"
+curl -LO "https://github.com/srmr-net/alphactl/releases/download/v<version>/SHA256SUMS"
+sha256sum -c SHA256SUMS --ignore-missing
 sudo apt install "./alphactl_<version>-1_amd64.deb"
 ```
 
 **Fedora / RHEL:**
 
 ```sh
-sudo dnf install "https://github.com/srmr-net/alphactl/releases/download/v<version>/alphactl-<version>-1.x86_64.rpm"
+curl -LO "https://github.com/srmr-net/alphactl/releases/download/v<version>/alphactl-<version>-1.x86_64.rpm"
+curl -LO "https://github.com/srmr-net/alphactl/releases/download/v<version>/SHA256SUMS"
+sha256sum -c SHA256SUMS --ignore-missing
+sudo dnf install "./alphactl-<version>-1.x86_64.rpm"
 ```
 
 Then grant your user socket access and enable the socket:
@@ -85,7 +95,7 @@ omarchy plugin add https://github.com/srmr-net/omarchy-alphactl.git --enable
 To update later:
 
 ```sh
-omarchy plugin update alphactl.control
+omarchy plugin update io.github.srmr-net.alphactl
 ```
 
 If an update is not visible immediately, run `omarchy restart shell`.

@@ -17,6 +17,7 @@ import (
 
 	"alphactl/internal/hardware"
 	"alphactl/internal/ipc"
+	"alphactl/internal/version"
 )
 
 func listener(path string) (net.Listener, error) {
@@ -52,9 +53,15 @@ func run() error {
 	socket := flag.String("socket", ipc.DefaultSocket, "standalone Unix socket (0600); systemd socket takes precedence")
 	root := flag.String("sysfs-root", hardware.DefaultRoot, "alienware-wmi device directory")
 	check := flag.Bool("check", false, "print hardware status as JSON without starting a socket or changing hardware")
+	showVersion := flag.Bool("version", false, "print version and exit")
 	flag.Parse()
 	if flag.NArg() != 0 {
 		return fmt.Errorf("unexpected positional arguments")
+	}
+	if *showVersion {
+		info := version.Current()
+		fmt.Printf("alphactld %s (api %d)\n", info.Version, info.API)
+		return nil
 	}
 	d := &hardware.Device{Root: *root}
 	status, err := d.Status()
