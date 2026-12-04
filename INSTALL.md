@@ -16,30 +16,54 @@ Download the package for your distribution from the
 **Arch Linux / Omarchy:**
 
 ```sh
-curl -LO "https://github.com/srmr-net/alphactl/releases/download/v<version>/alphactl-<version>-1-x86_64.pkg.tar.zst"
-curl -LO "https://github.com/srmr-net/alphactl/releases/download/v<version>/SHA256SUMS"
-sha256sum -c SHA256SUMS --ignore-missing
-# Optional cryptographic build provenance check (requires GitHub CLI):
-gh attestation verify "alphactl-<version>-1-x86_64.pkg.tar.zst" --repo srmr-net/alphactl
-sudo pacman -U "./alphactl-<version>-1-x86_64.pkg.tar.zst"
+curl -fsSLO "https://github.com/srmr-net/alphactl/releases/download/v<version>/alphactl-<version>-1-x86_64.pkg.tar.zst" &&
+curl -fsSLO "https://github.com/srmr-net/alphactl/releases/download/v<version>/SHA256SUMS" &&
+sudo bash -euo pipefail -c '
+  dir="$(mktemp -d /tmp/alphactl-install.XXXXXX)"
+  cleanup() { rm -rf -- "$dir"; }
+  trap cleanup EXIT
+  pkg="$(basename -- "$1")"
+  install -o root -g root -m 0600 -- "$1" "$dir/$pkg"
+  install -o root -g root -m 0600 -- "$2" "$dir/SHA256SUMS"
+  (cd "$dir" && sha256sum -c SHA256SUMS --ignore-missing)
+  pacman -U -- "$dir/$pkg"
+' _ "./alphactl-<version>-1-x86_64.pkg.tar.zst" ./SHA256SUMS
 ```
+
+*(With GitHub CLI installed, you can also chain `gh attestation verify "./alphactl-<version>-1-x86_64.pkg.tar.zst" --repo srmr-net/alphactl &&` before `sudo bash ...`.)*
 
 **Debian / Ubuntu:**
 
 ```sh
-curl -LO "https://github.com/srmr-net/alphactl/releases/download/v<version>/alphactl_<version>-1_amd64.deb"
-curl -LO "https://github.com/srmr-net/alphactl/releases/download/v<version>/SHA256SUMS"
-sha256sum -c SHA256SUMS --ignore-missing
-sudo apt install "./alphactl_<version>-1_amd64.deb"
+curl -fsSLO "https://github.com/srmr-net/alphactl/releases/download/v<version>/alphactl_<version>-1_amd64.deb" &&
+curl -fsSLO "https://github.com/srmr-net/alphactl/releases/download/v<version>/SHA256SUMS" &&
+sudo bash -euo pipefail -c '
+  dir="$(mktemp -d /tmp/alphactl-install.XXXXXX)"
+  cleanup() { rm -rf -- "$dir"; }
+  trap cleanup EXIT
+  pkg="$(basename -- "$1")"
+  install -o root -g root -m 0600 -- "$1" "$dir/$pkg"
+  install -o root -g root -m 0600 -- "$2" "$dir/SHA256SUMS"
+  (cd "$dir" && sha256sum -c SHA256SUMS --ignore-missing)
+  apt install -- "$dir/$pkg"
+' _ "./alphactl_<version>-1_amd64.deb" ./SHA256SUMS
 ```
 
 **Fedora / RHEL:**
 
 ```sh
-curl -LO "https://github.com/srmr-net/alphactl/releases/download/v<version>/alphactl-<version>-1.x86_64.rpm"
-curl -LO "https://github.com/srmr-net/alphactl/releases/download/v<version>/SHA256SUMS"
-sha256sum -c SHA256SUMS --ignore-missing
-sudo dnf install "./alphactl-<version>-1.x86_64.rpm"
+curl -fsSLO "https://github.com/srmr-net/alphactl/releases/download/v<version>/alphactl-<version>-1.x86_64.rpm" &&
+curl -fsSLO "https://github.com/srmr-net/alphactl/releases/download/v<version>/SHA256SUMS" &&
+sudo bash -euo pipefail -c '
+  dir="$(mktemp -d /tmp/alphactl-install.XXXXXX)"
+  cleanup() { rm -rf -- "$dir"; }
+  trap cleanup EXIT
+  pkg="$(basename -- "$1")"
+  install -o root -g root -m 0600 -- "$1" "$dir/$pkg"
+  install -o root -g root -m 0600 -- "$2" "$dir/SHA256SUMS"
+  (cd "$dir" && sha256sum -c SHA256SUMS --ignore-missing)
+  dnf install -- "$dir/$pkg"
+' _ "./alphactl-<version>-1.x86_64.rpm" ./SHA256SUMS
 ```
 
 Then grant your user socket access and enable the socket:
